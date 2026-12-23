@@ -1,6 +1,6 @@
 <h1 align="center">Hi, I'm Mazen Walid</h1>
 
-<h2 align="center">Data Analyst | BI Developer | Analytics Engineer — Python, SQL, DAX, Power BI & Tableau</h2>
+<h2 align="center">Data Analyst & BI Developer | SQL, Python, Power BI (DAX) & Star Schema Modeling | Building Automated Data Pipelines & Executive Dashboards</h2>
 <br>
 
 
