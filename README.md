@@ -1,6 +1,6 @@
 <h1 align="center">Hi, I'm Mazen Walid</h1>
 
-<h2 align="center">Data Analyst | Turning Data Into Decisions — Python, SQL, Excel, Power BI, Tableau & Problem-Solving</h2>
+<h2 align="center">Data Analyst | BI Developer | Analytics Engineer — Python, SQL, DAX, Power BI & Tableau</h2>
 <br>
 
 
