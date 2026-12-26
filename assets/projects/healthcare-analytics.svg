@@ -96,7 +96,7 @@
     <!-- Footer Stack -->
     <line x1="44" y1="488" x2="916" y2="488" stroke="#30363D" stroke-width="1"/>
     <text x="44" y="514" fill="#8B949E" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">Python · Pandas · SciPy · Matplotlib · Power BI (DAX) · Power Query</text>
-    <text x="916" y="514" fill="#38BDF8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" text-anchor="end">DROP-IN COVER</text>
+    <text x="916" y="514" fill="#38BDF8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" text-anchor="end">CLINICAL AUDIT · 5-PAGE BI</text>
   </g>
 
   <rect x="0.75" y="0.75" width="958.5" height="538.5" rx="16" ry="16" fill="none" stroke="#30363D" stroke-width="1.5"/>

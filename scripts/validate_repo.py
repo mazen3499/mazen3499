@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import urllib.parse
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,9 +51,18 @@ CAMO_BANNED = (
     'xlink:href="http',
 )
 
+REMOVED_SIMPLE_ICON_SLUGS = {
+    "linkedin",
+    "powerbi",
+    "tableau",
+    "microsoftsqlserver",
+    "microsoftexcel",
+}
+
 BALANCED_TAGS = {"table", "tr", "td", "th", "p", "picture", "details", "summary", "a", "div"}
 PINNED_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)@([0-9a-f]{40})\b")
 ANY_USES_RE = re.compile(r"^\s*-?\s*uses:\s*(\S+)")
+SHIELDS_URL_RE = re.compile(r'https://img\.shields\.io/badge/[^"\s]+')
 SKIP_DIRS = {".git", "__pycache__"}
 SKIP_FILES = {Path("scripts/validate_repo.py")}
 SCAN_SUFFIXES = {".md", ".svg", ".py", ".yml", ".yaml", ".txt", ""}
@@ -105,19 +117,23 @@ class ReadmeHTMLAuditor(HTMLParser):
                 self.stack.pop()
 
 
-def _validate_svg_file(svg_path: Path, errors: list[str]) -> None:
-    rel = svg_path.relative_to(ROOT)
-    text = svg_path.read_text(encoding=UTF8)
+def _check_camo_safe_svg_text(text: str, label: str, errors: list[str]) -> None:
     try:
         root = ET.fromstring(text)
         if not root.tag.endswith("svg"):
-            errors.append(f"{rel}: root tag is not <svg>")
+            errors.append(f"{label}: root tag is not <svg>")
     except ET.ParseError as exc:
-        errors.append(f"{rel}: XML parse error: {exc}")
+        errors.append(f"{label}: XML parse error: {exc}")
     lower = text.lower()
     for banned in CAMO_BANNED:
         if banned in lower:
-            errors.append(f"{rel}: Camo-unsafe token '{banned}'")
+            errors.append(f"{label}: Camo-unsafe token '{banned}'")
+
+
+def _validate_svg_file(svg_path: Path, errors: list[str]) -> None:
+    rel = str(svg_path.relative_to(ROOT))
+    text = svg_path.read_text(encoding=UTF8)
+    _check_camo_safe_svg_text(text, rel, errors)
     for attr in ("viewBox", "width", "height"):
         if f'{attr}="' not in text:
             errors.append(f"{rel}: missing explicit {attr} attribute")
@@ -169,6 +185,28 @@ def _verify_asset_ref(ref: str, errors: list[str]) -> None:
         errors.append(f"{README_FILENAME}: missing or out-of-scope asset '{ref}'")
 
 
+def _validate_inline_svg_logo(logo_value: str, errors: list[str]) -> None:
+    prefix = "data:image/svg+xml;base64,"
+    b64_payload = urllib.parse.unquote(logo_value[len(prefix):])
+    try:
+        svg_text = base64.b64decode(b64_payload, validate=True).decode(UTF8)
+    except (binascii.Error, UnicodeDecodeError) as exc:
+        errors.append(f"{README_FILENAME}: invalid base64 SVG logo: {exc}")
+        return
+    _check_camo_safe_svg_text(svg_text, f"{README_FILENAME} inline Shields logo", errors)
+
+
+def _validate_shields_logos(text: str, errors: list[str]) -> None:
+    for url in SHIELDS_URL_RE.findall(text):
+        normalized = url.replace("&amp;", "&")
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(normalized).query, keep_blank_values=True)
+        for logo in params.get("logo", []):
+            if logo in REMOVED_SIMPLE_ICON_SLUGS:
+                errors.append(f"{README_FILENAME}: removed Simple Icons slug 'logo={logo}' (use inline data SVG)")
+            elif logo.startswith("data:image/svg+xml;base64,"):
+                _validate_inline_svg_logo(logo, errors)
+
+
 def check_readme(errors: list[str]) -> tuple[int, int]:
     readme = ROOT / README_FILENAME
     if not readme.exists():
@@ -185,6 +223,8 @@ def check_readme(errors: list[str]) -> tuple[int, int]:
     unique_refs = sorted(set(auditor.asset_refs))
     for ref in unique_refs:
         _verify_asset_ref(ref, errors)
+
+    _validate_shields_logos(text, errors)
 
     for m in re.finditer(r"</a>[ \t]*<a\b", text):
         line_no = text.count("\n", 0, m.start()) + 1
