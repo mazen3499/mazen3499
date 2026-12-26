@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">Mazen Walid — GitHub Social Preview</title>
+  <desc id="desc">1280x640 Open Graph preview card for Mazen Walid, Data Analyst, Business Intelligence and Data Engineering portfolio.</desc>
+  <defs>
+    <linearGradient id="topBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111A27"/>
+      <stop offset="55%" stop-color="#0D1117"/>
+      <stop offset="100%" stop-color="#0B161A"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#30363D" stroke-width="0.7" stroke-opacity="0.35"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="640" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1280" height="640" fill="url(#grid)"/>
+  <circle cx="1100" cy="110" r="260" fill="#38BDF8" fill-opacity="0.06"/>
+  <circle cx="180" cy="560" r="220" fill="#10B981" fill-opacity="0.05"/>
+  <rect x="0" y="0" width="1280" height="8" fill="url(#topBar)"/>
+
+  <!-- Inner Frame (72px safe margin) -->
+  <rect x="72" y="72" width="1136" height="496" rx="20" fill="#161B22" fill-opacity="0.72" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Top eyebrow -->
+  <rect x="120" y="122" width="430" height="36" rx="18" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+  <g transform="translate(138,131)" fill="none" stroke="#38BDF8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 15.5s5.5-4.7 5.5-8.8a5.5 5.5 0 1 0-11 0c0 4.1 5.5 8.8 5.5 8.8z"/>
+    <circle cx="9" cy="6.7" r="2"/>
+  </g>
+  <text x="166" y="145" fill="#8B949E" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600" letter-spacing="0.8">github.com/mazen3499 · Giza / Cairo, Egypt</text>
+
+  <!-- Name & Title -->
+  <text x="120" y="242" fill="#F0F6FC" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="-1.4">Mazen Walid</text>
+  <text x="120" y="294" fill="#38BDF8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="27" font-weight="600">Data Analyst | Business Intelligence &amp; Data Engineering</text>
+
+  <!-- 3 KPI Cards -->
+  <rect x="120" y="340" width="328" height="122" rx="14" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+  <rect x="120" y="340" width="328" height="4" rx="2" fill="#38BDF8"/>
+  <text x="150" y="399" fill="#F0F6FC" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="40" font-weight="700">300K+</text>
+  <text x="150" y="432" fill="#8B949E" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Records Engineered</text>
+
+  <rect x="476" y="340" width="328" height="122" rx="14" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+  <rect x="476" y="340" width="328" height="4" rx="2" fill="#10B981"/>
+  <text x="506" y="399" fill="#10B981" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="40" font-weight="700">-68%</text>
+  <text x="506" y="432" fill="#8B949E" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">ETL RAM Reduction</text>
+
+  <rect x="832" y="340" width="328" height="122" rx="14" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+  <rect x="832" y="340" width="328" height="4" rx="2" fill="#38BDF8"/>
+  <text x="862" y="399" fill="#F0F6FC" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="40" font-weight="700">$1.28B+</text>
+  <text x="862" y="432" fill="#8B949E" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Healthcare Billing Reconciled</text>
+
+  <!-- Core Stack Footer Strip -->
+  <line x1="120" y1="498" x2="1160" y2="498" stroke="#30363D" stroke-width="1"/>
+  <text x="120" y="534" fill="#8B949E" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="600" letter-spacing="0.4">Python  ·  SQL Server  ·  MySQL 8  ·  DuckDB  ·  Power BI (DAX)  ·  Tableau  ·  pytest</text>
+</svg>
