@@ -6,10 +6,12 @@ from __future__ import annotations
 from html.parser import HTMLParser
 from pathlib import Path
 import re
-import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
+ASSETS_ROOT = (ROOT / "assets").resolve()
+README_FILENAME = "README.md"
+UTF8 = "utf-8"
 
 FORBIDDEN_LITERAL = (
     "A-Hemeda",
@@ -47,6 +49,11 @@ CAMO_BANNED = (
 )
 
 BALANCED_TAGS = {"table", "tr", "td", "th", "p", "picture", "details", "summary", "a", "div"}
+PINNED_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)@([0-9a-f]{40})\b")
+ANY_USES_RE = re.compile(r"^\s*-?\s*uses:\s*(\S+)")
+SKIP_DIRS = {".git", "__pycache__"}
+SKIP_FILES = {Path("scripts/validate_repo.py")}
+SCAN_SUFFIXES = {".md", ".svg", ".py", ".yml", ".yaml", ".txt", ""}
 
 
 class ReadmeHTMLAuditor(HTMLParser):
@@ -87,92 +94,132 @@ class ReadmeHTMLAuditor(HTMLParser):
         if not self.stack:
             self.errors.append(f"Orphan closing tag </{t}>")
             return
-        if self.stack[-1] != t:
-            self.errors.append(f"Mismatched closing tag </{t}> (expected </{self.stack[-1]}>)")
-            if t in self.stack:
-                while self.stack and self.stack[-1] != t:
-                    self.stack.pop()
-                if self.stack:
-                    self.stack.pop()
+        if self.stack[-1] == t:
+            self.stack.pop()
             return
-        self.stack.pop()
+        self.errors.append(f"Mismatched closing tag </{t}> (expected </{self.stack[-1]}>)")
+        if t in self.stack:
+            while self.stack and self.stack[-1] != t:
+                self.stack.pop()
+            if self.stack:
+                self.stack.pop()
+
+
+def _validate_svg_file(svg_path: Path, errors: list[str]) -> None:
+    rel = svg_path.relative_to(ROOT)
+    text = svg_path.read_text(encoding=UTF8)
+    try:
+        root = ET.fromstring(text)
+        if not root.tag.endswith("svg"):
+            errors.append(f"{rel}: root tag is not <svg>")
+    except ET.ParseError as exc:
+        errors.append(f"{rel}: XML parse error: {exc}")
+    lower = text.lower()
+    for banned in CAMO_BANNED:
+        if banned in lower:
+            errors.append(f"{rel}: Camo-unsafe token '{banned}'")
+    for attr in ("viewBox", "width", "height"):
+        if f'{attr}="' not in text:
+            errors.append(f"{rel}: missing explicit {attr} attribute")
 
 
 def check_svgs(errors: list[str]) -> int:
-    svgs = sorted((ROOT / "assets").rglob("*.svg"))
+    svgs = sorted(ASSETS_ROOT.rglob("*.svg"))
     if not svgs:
         errors.append("No SVG files found under assets/")
         return 0
     for svg_path in svgs:
-        text = svg_path.read_text(encoding="utf-8")
-        try:
-            root = ET.fromstring(text)
-            if not root.tag.endswith("svg"):
-                errors.append(f"{svg_path.relative_to(ROOT)}: root tag is not <svg>")
-        except ET.ParseError as exc:
-            errors.append(f"{svg_path.relative_to(ROOT)}: XML parse error: {exc}")
-        lower = text.lower()
-        for banned in CAMO_BANNED:
-            if banned in lower:
-                errors.append(f"{svg_path.relative_to(ROOT)}: Camo-unsafe token '{banned}'")
-        for attr in ("viewBox", "width", "height"):
-            if f'{attr}="' not in text:
-                errors.append(f"{svg_path.relative_to(ROOT)}: missing explicit {attr} attribute")
+        _validate_svg_file(svg_path, errors)
     return len(svgs)
+
+
+def _scan_file_for_forbidden(path: Path, rel: Path, errors: list[str]) -> None:
+    text = path.read_text(encoding=UTF8)
+    lower = text.lower()
+    for token in FORBIDDEN_LITERAL:
+        if token.lower() in lower:
+            errors.append(f"{rel}: forbidden legacy token '{token}'")
+    for pat in FORBIDDEN_REGEX:
+        if pat.search(text):
+            errors.append(f"{rel}: forbidden web-dev token matching /{pat.pattern}/")
 
 
 def check_forbidden_content(errors: list[str]) -> int:
     scanned = 0
-    skip_dirs = {".git", "__pycache__"}
-    skip_files = {Path("scripts/validate_repo.py")}
     for path in sorted(ROOT.rglob("*")):
         if not path.is_file():
             continue
         rel = path.relative_to(ROOT)
-        if any(part in skip_dirs for part in rel.parts) or rel in skip_files:
+        if any(part in SKIP_DIRS for part in rel.parts) or rel in SKIP_FILES:
             continue
-        if path.suffix.lower() not in {".md", ".svg", ".py", ".yml", ".yaml", ".txt", ""}:
+        if path.suffix.lower() not in SCAN_SUFFIXES:
             continue
-        text = path.read_text(encoding="utf-8")
+        _scan_file_for_forbidden(path, rel, errors)
         scanned += 1
-        for token in FORBIDDEN_LITERAL:
-            if token.lower() in text.lower():
-                errors.append(f"{rel}: forbidden legacy token '{token}'")
-        for pat in FORBIDDEN_REGEX:
-            if pat.search(text):
-                errors.append(f"{rel}: forbidden web-dev token matching /{pat.pattern}/")
     return scanned
 
 
+def _verify_asset_ref(ref: str, errors: list[str]) -> None:
+    candidate = Path(ref)
+    if candidate.is_absolute() or ".." in candidate.parts:
+        errors.append(f"{README_FILENAME}: unsafe asset reference '{ref}'")
+        return
+    resolved = (ROOT / candidate).resolve()
+    if not resolved.is_relative_to(ASSETS_ROOT) or not resolved.exists():
+        errors.append(f"{README_FILENAME}: missing or out-of-scope asset '{ref}'")
+
+
 def check_readme(errors: list[str]) -> tuple[int, int]:
-    readme = ROOT / "README.md"
+    readme = ROOT / README_FILENAME
     if not readme.exists():
-        errors.append("README.md is missing")
+        errors.append(f"{README_FILENAME} is missing")
         return 0, 0
-    text = readme.read_text(encoding="utf-8")
+    text = readme.read_text(encoding=UTF8)
     auditor = ReadmeHTMLAuditor()
     auditor.feed(text)
     auditor.close()
-    errors.extend(f"README.md: {e}" for e in auditor.errors)
+    errors.extend(f"{README_FILENAME}: {e}" for e in auditor.errors)
     if auditor.stack:
-        errors.append(f"README.md: unclosed HTML tags: {auditor.stack}")
+        errors.append(f"{README_FILENAME}: unclosed HTML tags: {auditor.stack}")
 
-    # Verify every local assets/ reference exists
-    for ref in sorted(set(auditor.asset_refs)):
-        if not (ROOT / ref).exists():
-            errors.append(f"README.md: missing referenced asset '{ref}'")
+    unique_refs = sorted(set(auditor.asset_refs))
+    for ref in unique_refs:
+        _verify_asset_ref(ref, errors)
 
-    # Verify spacing between adjacent inline </a><a or </a> <a badge links
     for m in re.finditer(r"</a>[ \t]*<a\b", text):
         line_no = text.count("\n", 0, m.start()) + 1
-        errors.append(f"README.md:{line_no}: adjacent </a><a without &nbsp;&nbsp; spacing")
+        errors.append(f"{README_FILENAME}:{line_no}: adjacent </a><a without &nbsp;&nbsp; spacing")
 
-    # Verify no paired unescaped '$' currency signs on the same line (MathJax hazard)
     for line_no, line in enumerate(text.splitlines(), start=1):
         if line.count("$") >= 2:
-            errors.append(f"README.md:{line_no}: multiple literal '$' characters (use &#36; to prevent MathJax rendering)")
+            errors.append(
+                f"{README_FILENAME}:{line_no}: multiple literal '$' characters (use &#36; to prevent MathJax rendering)"
+            )
 
-    return auditor.img_count, len(set(auditor.asset_refs))
+    return auditor.img_count, len(unique_refs)
+
+
+def _validate_workflow_file(wf: Path, yaml_mod: object | None, errors: list[str]) -> None:
+    text = wf.read_text(encoding=UTF8)
+    rel = wf.relative_to(ROOT)
+    if "\t" in text:
+        errors.append(f"{rel}: contains tab characters (use spaces in YAML)")
+    for req in ("name:", "on:", "permissions:", "jobs:"):
+        if req not in text:
+            errors.append(f"{rel}: missing required top-level key '{req}'")
+
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        match = ANY_USES_RE.match(line)
+        if match and not PINNED_USES_RE.match(line):
+            errors.append(f"{rel}:{line_no}: unpinned action reference '{match.group(1)}' (pin to 40-char SHA)")
+
+    if yaml_mod is not None:
+        try:
+            parsed = yaml_mod.safe_load(text)  # type: ignore[attr-defined]
+            if not isinstance(parsed, dict):
+                errors.append(f"{rel}: YAML root is not a mapping")
+        except (yaml_mod.YAMLError, OSError) as exc:  # type: ignore[attr-defined]
+            errors.append(f"{rel}: YAML parse error: {exc}")
 
 
 def check_workflows(errors: list[str]) -> int:
@@ -187,20 +234,7 @@ def check_workflows(errors: list[str]) -> int:
         yaml = None
 
     for wf in workflows:
-        text = wf.read_text(encoding="utf-8")
-        rel = wf.relative_to(ROOT)
-        if "\t" in text:
-            errors.append(f"{rel}: contains tab characters (use spaces in YAML)")
-        for req in ("name:", "on:", "permissions:", "jobs:"):
-            if req not in text:
-                errors.append(f"{rel}: missing required top-level key '{req}'")
-        if yaml is not None:
-            try:
-                parsed = yaml.safe_load(text)
-                if not isinstance(parsed, dict):
-                    errors.append(f"{rel}: YAML root is not a mapping")
-            except Exception as exc:  # noqa: BLE001
-                errors.append(f"{rel}: YAML parse error: {exc}")
+        _validate_workflow_file(wf, yaml, errors)
     return len(workflows)
 
 

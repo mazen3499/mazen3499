@@ -29,9 +29,9 @@ git push -u origin main
 
 ---
 
-## 3. Configure `METRICS_TOKEN` Secret (for `lowlighter/metrics`)
+## 3. Optional `METRICS_TOKEN` Secret (for `lowlighter/metrics`)
 
-`telemetry.yml` uses the built-in `GITHUB_TOKEN` automatically. `metrics.yml` needs a classic Personal Access Token to query full activity metrics:
+Both `telemetry.yml` and `metrics.yml` work out of the box with the built-in `GITHUB_TOKEN` (public repos) — `metrics.yml` uses `${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}`. Create `METRICS_TOKEN` only if you want extended scopes (e.g., private contributions):
 
 1. Open `https://github.com/settings/tokens/new`.
 2. Token name: `METRICS_TOKEN` (set expiration per your preference).
@@ -44,13 +44,15 @@ git push -u origin main
 
 ---
 
-## 4. Trigger & Verify Workflows (Recommended Order)
+## 4. Automatic & Manual Workflow Execution
 
-Open the **Actions** tab (`https://github.com/mazen3499/mazen3499/actions`):
+All three workflows run automatically on push without infinite loops:
 
-1. **Validate Profile Repository** (`ci-validate.yml`) — runs automatically on push. Confirm green check.
-2. **Build Executive Telemetry Cards** (`telemetry.yml`) — click **Run workflow** → updates `assets/telemetry-card-dark.svg` and `assets/telemetry-card-light.svg` with live GitHub API numbers.
-3. **Update GitHub Metrics** (`metrics.yml`) — click **Run workflow** → replaces the Day-0 placeholder at `assets/github-metrics.svg`.
+1. **Validate Profile Repository** (`ci-validate.yml`) — runs on every push to `main` and PRs.
+2. **Build Executive Telemetry Cards** (`telemetry.yml`) — auto-runs when `scripts/build_telemetry.py` or `.github/workflows/telemetry.yml` changes (plus weekly cron `0 6 * * 1` and `workflow_dispatch`).
+3. **Update GitHub Metrics** (`metrics.yml`) — auto-runs when `.github/workflows/metrics.yml` changes (plus daily cron `0 4 * * *` and `workflow_dispatch`).
+
+Manual re-run anytime from the **Actions** tab (`https://github.com/mazen3499/mazen3499/actions`) via **Run workflow**.
 
 ---
 
